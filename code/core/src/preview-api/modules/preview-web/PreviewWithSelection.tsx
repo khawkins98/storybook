@@ -671,7 +671,9 @@ export class PreviewWithSelection<TRenderer extends Renderer> extends Preview<TR
     }
 
     const knownArgTypes = argTypesForValidation(story);
-    return Object.keys(persistedArgs).some((key) => !(key in knownArgTypes));
+    return Object.keys(persistedArgs).some(
+      (key) => !knownArgTypes[key]?.type && !knownArgTypes[key]?.mapping
+    );
   }
 
   private async loadDocgenForPersistedArgs(story: PreparedStory<TRenderer>): Promise<void> {

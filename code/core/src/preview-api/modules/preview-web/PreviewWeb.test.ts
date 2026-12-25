@@ -359,6 +359,51 @@ describe('PreviewWeb', () => {
         });
       });
 
+      it('waits for server docgen to type args that the story declares without a type', async () => {
+        vi.stubGlobal('FEATURES', { docgenServer: true });
+        const extractDocgen = vi.fn(async ({ id }: { id: string }): Promise<DocgenPayload> => ({
+          ...createSizeDocgenPayload(id),
+          argTypes: { isCompact: { name: 'isCompact', type: { name: 'boolean' } } },
+        }));
+        registerMockDocgenService(extractDocgen);
+
+        location.search = '?id=component-one--a&args=isCompact:false';
+
+        const preview = await createAndRenderPreview({
+          getProjectAnnotations: () => ({
+            ...getProjectAnnotations(),
+            argTypes: { isCompact: { name: 'isCompact', control: { type: 'boolean' } } },
+          }),
+        });
+
+        expect(extractDocgen).toHaveBeenCalledWith({ id: 'component-one' });
+        expect(
+          // @ts-expect-error Ignore protected property
+          (preview.storyStoreValue as StoryStore<Renderer>)?.args.get('component-one--a')
+        ).toEqual({ foo: 'a', one: 1, isCompact: false });
+      });
+
+      it('does not query server docgen for untyped args with a mapping', async () => {
+        vi.stubGlobal('FEATURES', { docgenServer: true });
+        const extractDocgen = vi.fn(async () => undefined);
+        registerMockDocgenService(extractDocgen);
+
+        location.search = '?id=component-one--a&args=icon:star';
+
+        const preview = await createAndRenderPreview({
+          getProjectAnnotations: () => ({
+            ...getProjectAnnotations(),
+            argTypes: { icon: { name: 'icon', mapping: { star: '*' } } },
+          }),
+        });
+
+        expect(extractDocgen).not.toHaveBeenCalled();
+        expect(
+          // @ts-expect-error Ignore protected property
+          (preview.storyStoreValue as StoryStore<Renderer>)?.args.get('component-one--a')
+        ).toEqual({ foo: 'a', one: 1, icon: 'star' });
+      });
+
       it('uses cached core/docgen state without invoking extractDocgen', async () => {
         vi.stubGlobal('FEATURES', { docgenServer: true });
         const extractDocgen = vi.fn(async ({ id }: { id: string }) => createSizeDocgenPayload(id));
