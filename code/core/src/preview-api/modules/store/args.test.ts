@@ -84,6 +84,16 @@ describe('mapArgsToTypes', () => {
     });
   });
 
+  it('omits arrays without any compatible item', () => {
+    const otherArrayType: SBType = { name: 'array', value: otherUnionType };
+    expect(
+      mapArgsToTypes(
+        { a: [{ foo: 'bar' }], b: [] },
+        { a: { type: otherArrayType }, b: { type: otherArrayType } }
+      )
+    ).toStrictEqual({ b: [] });
+  });
+
   it('omits functions', () => {
     expect(mapArgsToTypes({ a: 'something' }, { a: { type: functionType } })).toStrictEqual({});
   });

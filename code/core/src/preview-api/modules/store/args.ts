@@ -30,11 +30,11 @@ const map = (arg: unknown, argType: InputType): any => {
       return Number(arg);
     case 'boolean':
       return String(arg) === 'true';
-    case 'array':
+    case 'array': {
       if (!type.value || !Array.isArray(arg)) {
         return INCOMPATIBLE;
       }
-      return arg.reduce((acc, item, index) => {
+      const items = arg.reduce((acc, item, index) => {
         const mapped = map(item, { type: type.value });
 
         if (mapped !== INCOMPATIBLE) {
@@ -42,6 +42,9 @@ const map = (arg: unknown, argType: InputType): any => {
         }
         return acc;
       }, new Array(arg.length));
+      // `Object.keys` skips holes, so this drops an array whose every item was incompatible.
+      return arg.length > 0 && Object.keys(items).length === 0 ? INCOMPATIBLE : items;
+    }
     case 'object':
       if (typeof arg === 'string' || typeof arg === 'number') {
         return arg;
